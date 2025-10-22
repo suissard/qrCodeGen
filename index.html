@@ -343,6 +343,8 @@
                 <input type="text" id="logoUrlInput" placeholder="https://example.com/logo.png">
                 <small>Utilisez un PNG/JPG transparent. Testez la lisibilité.</small>
                 <p class="warning-text">Logo trop grand/complexe = QR illisible.</p>
+                <input type="file" id="logoFileInput" accept="image/*" style="display: none;">
+                <button id="logoUploadButton" class="material-button" style="margin-top: 8px;">Choisir un fichier</button>
             </div>
             <div class="option-group">
                 <label for="logoSizeInput">Taille du logo (ratio) :</label>
@@ -362,7 +364,7 @@
         const urlInputElement = document.getElementById('urlInput');
         const qrCodeZoneElement = document.getElementById('qrCodeZone');
         const downloadButtonElement = document.getElementById('downloadButton');
-        const downloadSvgButtonElement = document.getElementById('downloadSvgButton'); 
+        const downloadSvgButtonElement = document.getElementById('downloadSvgButton');
 
         // Options de style
         const qrColorInputElement = document.getElementById('qrColorInput');
@@ -373,6 +375,8 @@
         
         // Options du logo
         const logoUrlInputElement = document.getElementById('logoUrlInput');
+        const logoFileInputElement = document.getElementById('logoFileInput');
+        const logoUploadButtonElement = document.getElementById('logoUploadButton');
         const logoSizeInputElement = document.getElementById('logoSizeInput');
         const logoSizeValueElement = document.getElementById('logoSizeValue');
         const logoMarginInputElement = document.getElementById('logoMarginInput');
@@ -383,9 +387,10 @@
         const toggleSidebarButtonElement = document.getElementById('toggleSidebarButton');
 
         const QR_CODE_DIMENSION = 256; 
-        const LOCAL_STORAGE_KEY = 'qrGeneratorStyledSettings_MD_v2'; // Clé légèrement modifiée pour éviter conflits
+        const LOCAL_STORAGE_KEY = 'qrGeneratorStyledSettings_MD_v2';
 
         let qrCodeInstance = null;
+        let uploadedImage = null; // Pour stocker l'image chargée en mémoire (Data URL)
 
         function initializeQrCodeInstance() {
             if (!qrCodeZoneElement) {
@@ -472,8 +477,11 @@
             if (existingErrorMsg && existingErrorMsg.parentNode === qrCodeZoneElement) {
                  qrCodeZoneElement.removeChild(existingErrorMsg);
             }
+
+            const imageSource = uploadedImage || logoUrlInputElement.value.trim();
+
             const options = {
-                width: QR_CODE_DIMENSION, height: QR_CODE_DIMENSION, data: text, image: logoUrlInputElement.value.trim(), 
+                width: QR_CODE_DIMENSION, height: QR_CODE_DIMENSION, data: text, image: imageSource,
                 dotsOptions: { color: qrColorInputElement.value, type: dotStyleSelectElement.value },
                 backgroundOptions: { color: backgroundColorInputElement.value },
                 cornersSquareOptions: { type: cornerSquareStyleSelectElement.value, color: cornerSquareColorInputElement.value },
@@ -506,9 +514,7 @@
                 const isBecomingVisible = !optionsSidebarElement.classList.contains('visible');
                 optionsSidebarElement.classList.toggle('visible');
                 toggleSidebarButtonElement.classList.toggle('sidebar-open', isBecomingVisible);
-                // Change l'icône en fonction de l'état
                 toggleSidebarButtonElement.textContent = isBecomingVisible ? 'add' : 'settings'; 
-
                 if (window.innerWidth <= 768) { 
                     document.body.classList.toggle('sidebar-backdrop-active', isBecomingVisible);
                 }
@@ -538,7 +544,32 @@
                 input.addEventListener(eventType, updateAndDisplayQrCode);
             }
         });
-        if (logoUrlInputElement) logoUrlInputElement.addEventListener('change', updateAndDisplayQrCode);
+
+        if (logoUrlInputElement) {
+            logoUrlInputElement.addEventListener('change', updateAndDisplayQrCode);
+            logoUrlInputElement.addEventListener('input', () => {
+                uploadedImage = null; // Si l'utilisateur tape une URL, on désactive l'image chargée
+            });
+        }
+
+        if (logoUploadButtonElement && logoFileInputElement) {
+            logoUploadButtonElement.addEventListener('click', () => {
+                logoFileInputElement.click();
+            });
+
+            logoFileInputElement.addEventListener('change', (event) => {
+                const file = event.target.files ? event.target.files[0] : null;
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    uploadedImage = e.target.result;
+                    if (logoUrlInputElement) logoUrlInputElement.value = ''; // On vide le champ URL pour éviter confusion
+                    updateAndDisplayQrCode();
+                };
+                reader.readAsDataURL(file);
+            });
+        }
 
         if (logoSizeInputElement && logoSizeValueElement) {
             logoSizeInputElement.addEventListener('input', function() {
@@ -569,7 +600,7 @@
                     label.style.color = '#0d47a1';
                 }
             }
-            // Gérer l'état initial du bouton FAB (icône et classe)
+
             if (toggleSidebarButtonElement && optionsSidebarElement) {
                  if (optionsSidebarElement.classList.contains('visible')) {
                     toggleSidebarButtonElement.textContent = 'add';
