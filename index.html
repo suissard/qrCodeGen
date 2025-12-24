@@ -502,7 +502,16 @@
                 alert("Aucun QR code à télécharger. Veuillez d'abord entrer une URL et générer un QR code.");
                 return;
             }
-            try { qrCodeInstance.download({ name: 'qr-code-material', extension: extension }); } 
+
+            const now = new Date();
+            const timestamp = now.getFullYear() + '-' +
+                String(now.getMonth() + 1).padStart(2, '0') + '-' +
+                String(now.getDate()).padStart(2, '0') + '_' +
+                String(now.getHours()).padStart(2, '0') + '-' +
+                String(now.getMinutes()).padStart(2, '0') + '-' +
+                String(now.getSeconds()).padStart(2, '0');
+
+            try { qrCodeInstance.download({ name: `qr-code-material-${timestamp}`, extension: extension }); }
             catch (error) { 
                 console.error(`Erreur lors du téléchargement en ${extension}:`, error);
                 alert(`Une erreur est survenue lors de la préparation du téléchargement (${extension}).`);
